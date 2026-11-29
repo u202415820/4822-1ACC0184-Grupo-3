@@ -11,6 +11,8 @@ import interfaz as ui
 
 def mostrar(red, umbral):
   grafo = red["grafo"]
+  ui.intro("rutas")
+  ui.explicacion("rutas")
   izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
 
   # ---------------------------------------------------------------- Controles

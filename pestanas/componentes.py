@@ -33,6 +33,8 @@ def mostrar(red, umbral):
   desc = d.descripciones()
   principal = comps[0]
   chicas = comps[1:]
+  ui.intro("componentes")
+  ui.explicacion("componentes")
   izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
 
   # ---------------------------------------------------------------- Controles y resumen

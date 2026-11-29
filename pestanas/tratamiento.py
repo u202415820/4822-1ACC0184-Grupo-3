@@ -11,6 +11,8 @@ import interfaz as ui
 def mostrar(red, umbral):
   grafo = red["grafo"]
   proteinas = d.proteinas_elegibles(grafo)
+  ui.intro("tratamiento")
+  ui.explicacion("tratamiento")
   izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
 
   # ---------------------------------------------------------------- Controles
