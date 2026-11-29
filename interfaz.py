@@ -6,6 +6,8 @@ import streamlit.components.v1 as components
 from pyvis.network import Network
 
 import algoritmos as a
+import datos as d
+import textos as t
 
 # ---------------------------------------------------------------- Colores
 NARANJA = "#eb6834"   # proteína elegida, origen y dianas
@@ -105,6 +107,35 @@ def pills(ruta, s, t):
 
 
 # ---------------------------------------------------------------- Dibujo interactivo (pyvis)
+def texto_nodo(u):
+  """Tooltip de una proteína: qué es y qué papel tiene."""
+  if u not in a.grafo:
+    return u
+  return f"{u} · {funcion_corta(d.descripciones().get(u, ''))} · {d.rol_de(u)} · {len(a.grafo[u])} interacciones"
+
+
+def texto_arista(u, v):
+  """Tooltip de una interacción: puntaje, qué significa y en qué evidencia se apoya."""
+  p = a.peso[(u, v)]
+  texto = f"{u} – {v} · puntaje {p}: {coma(p / 10, 1)} % de probabilidad de que la asociación sea real"
+  ev = d.evidencia(u, v)
+  if ev:
+    fuertes = sorted(((x, nombre) for x, (_, nombre, _) in zip(ev, t.CANALES) if x > 0), reverse=True)
+    texto += " · Evidencia: " + ", ".join(f"{nombre} {coma(x / 1000, 2)}" for x, nombre in fuertes[:4])
+  return texto
+
+
+def intro(clave):
+  """Una línea, siempre visible, que dice para qué sirve la pestaña."""
+  html(f"<div style='font-size:14px;color:#1f2933;margin:2px 0 8px'>{t.INTRO[clave]}</div>")
+
+
+def explicacion(clave):
+  """Explicación plegable para no especialistas."""
+  with st.expander("¿Qué significa? Explicación para no especialistas"):
+    st.markdown(t.SIGNIFICA[clave])
+
+
 def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto=620):
   """nodos: proteínas · aristas: pares (u, v) · colores/tamanos: por proteína ·
   etiquetas: proteínas que muestran su nombre · estilos: por arista {color, width, dashes}."""
@@ -112,13 +143,13 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
   estilos = estilos or {}
   net = Network(height=f"{alto}px", width="100%", bgcolor="#ffffff", cdn_resources="in_line")
   for u in nodos:
-    net.add_node(u, label=u if u in etiquetas else " ", title=u, color=colores.get(u, GRIS),
+    net.add_node(u, label=u if u in etiquetas else " ", title=texto_nodo(u), color=colores.get(u, GRIS),
                  size=tamanos.get(u, 16 if u in etiquetas else 6),
                  font={"face": "Arial", "size": 14, "color": "#1f2933"})
   for u, v in aristas:
     e = estilos.get((u, v)) or estilos.get((v, u)) or {}
     base = e.get("color", "#c3cad3")
-    net.add_edge(u, v, title=f"{u} – {v}: {a.peso[(u, v)]}",
+    net.add_edge(u, v, title=texto_arista(u, v),
                  color={"color": base, "hover": RESALTE, "highlight": RESALTE},
                  width=e.get("width", 1), dashes=e.get("dashes", False))
   net.set_options("""
