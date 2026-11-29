@@ -17,10 +17,19 @@ def cargar_red(umbral):
   inicio = time.perf_counter()
   arbol = a.kruskal(grafo)
   t_kruskal = time.perf_counter() - inicio
+  inicio = time.perf_counter()
+  comps = sorted(a.componentes_conexas(grafo, "bfs"), key=len, reverse=True)
+  t_comp_bfs = time.perf_counter() - inicio
+  inicio = time.perf_counter()
+  comps_ufds = a.componentes_ufds(grafo)
+  t_comp_ufds = time.perf_counter() - inicio
   return {
     "grafo": grafo, "peso": peso, "labels": a.labels, "w2i": a.w2i,
     "arbol": arbol, "mst": a.lista_adyacencia(grafo, arbol), "t_kruskal": t_kruskal,
-    "componentes": len(a.componentes_conexas(grafo, "bfs")),
+    "componentes": len(comps),
+    "lista_componentes": comps,                                    # de la más grande a la más chica
+    "componente_de": {v: i for i, c in enumerate(comps) for v in c},
+    "componentes_ufds": len(comps_ufds), "t_comp_bfs": t_comp_bfs, "t_comp_ufds": t_comp_ufds,
   }
 
 
@@ -81,10 +90,12 @@ def calcular_rutas(umbral, s, t, L, conf_min, bloquear_directa, quitar):
   t_ucs = time.perf_counter() - inicio
   alternativa, conf_alt = a.ucs(a.sin_arista(G, s, t), s, t)
 
+  # Poda previa: una interacción con puntaje/1000 < conf_min nunca puede estar en una ruta válida
   inicio = time.perf_counter()
-  n_rutas, cuenta, llamadas = a.rutas_backtracking(G, s, t, L, conf_min)
+  G_bt = {u: [v for v in G[u] if a.peso[(u, v)] / 1000 >= conf_min] for u in G}
+  n_rutas, cuenta, llamadas = a.rutas_backtracking(G_bt, s, t, L, conf_min)
   t_bt = time.perf_counter() - inicio
-  mejores = a.mejores_rutas(G, s, t, L, conf_min, 6)
+  mejores = a.mejores_rutas(G_bt, s, t, L, conf_min, 6)
 
   inicio = time.perf_counter()
   flujo = a.FordFulkerson(G, s, t)
