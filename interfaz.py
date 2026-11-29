@@ -143,9 +143,15 @@ PANEL_CSS = """
 <style>
   .card { display: flex; flex-direction: row; border: none !important; }
   #mynetwork { flex: 1; width: auto !important; }
-  #panel { width: 290px; flex: none; box-sizing: border-box; overflow-y: auto; padding: 10px 12px;
-           font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; color: #1f2933; line-height: 1.45;
-           border: 1px solid #cfd6dd; border-left: 3px solid #eb6834; background: #fbfcfd; }
+  #lado { width: 300px; flex: none; display: flex; flex-direction: column; border: 1px solid #cfd6dd;
+          border-left: 3px solid #eb6834; background: #fbfcfd; box-sizing: border-box; }
+  #buscador { padding: 8px 10px; border-bottom: 1px solid #e4e7eb; font-family: Arial, Helvetica, sans-serif; }
+  #buscador input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: 13px;
+                    border: 1px solid #cfd6dd; border-radius: 4px; font-family: inherit; }
+  #buscador input:focus { outline: 2px solid #eb6834; border-color: #eb6834; }
+  #buscador .aviso { font-size: 11px; color: #c0392b; margin-top: 4px; min-height: 0; }
+  #panel { flex: 1; box-sizing: border-box; overflow-y: auto; padding: 10px 12px;
+           font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; color: #1f2933; line-height: 1.45; }
   #panel h3 { margin: 0 0 2px; font-size: 17px; }
   #panel .mut { color: #52606d; }
   #panel .rol { background: #fdeee7; color: #9b3a12; border-radius: 3px; padding: 3px 6px; margin: 6px 0; }
@@ -166,6 +172,8 @@ var fijo = null;
 var AYUDA = "<div class='top'><span>Información</span></div>" +
   "<p><b>Pasa el mouse</b> sobre una proteína (círculo) o una interacción (línea) para ver qué es.</p>" +
   "<p><b>Haz clic</b> para fijar la información aquí y leerla con calma. Clic en un espacio vacío para soltarla.</p>" +
+  "<p><b>Busca</b> una proteína en la caja de arriba para ubicarla en el grafo. Al acercarte con la rueda del mouse " +
+  "aparecen los nombres de todas las proteínas.</p>" +
   "<p class='mut'>El puntaje de cada interacción (0–1000) es la probabilidad, por mil, de que la asociación " +
   "funcional sea real según STRING.</p>";
 function cabecera(f) {
@@ -213,14 +221,32 @@ function htmlArista(id) {
   return h;
 }
 function mostrar(html, f) { document.getElementById("panel").innerHTML = cabecera(f) + html; }
-function soltar() { fijo = null; mostrar(AYUDA, false); }
+function soltar() { fijo = null; network.unselectAll(); mostrar(AYUDA, false); }
+function buscar(texto) {
+  var q = (texto || "").trim().toLowerCase(), aviso = document.getElementById("aviso-busqueda");
+  if (!q) { aviso.textContent = ""; return; }
+  var id = Object.keys(network.body.nodes).find(function (n) { return n.toLowerCase() === q; });
+  if (!id) {
+    aviso.textContent = "«" + texto + "» no está en este grafo. Elígela en los controles o sube el nivel.";
+    return;
+  }
+  aviso.textContent = "";
+  network.selectNodes([id]);                       // resalta la proteína y todas sus interacciones
+  network.focus(id, {scale: 1.4, animation: {duration: 600}});
+  fijo = id; mostrar(htmlNodo(id), true);
+}
 function ir(id) {
-  if (network.body.nodes[id]) { network.selectNodes([id]); network.focus(id, {scale: 1.3, animation: true}); }
+  if (network.body.nodes[id]) { network.selectNodes([id]); network.focus(id, {scale: 1.4, animation: true}); }
   fijo = id; mostrar(htmlNodo(id), true);
 }
 mostrar(AYUDA, false);
 network.on("hoverNode", function (p) { if (!fijo) mostrar(htmlNodo(p.node), false); });
 network.on("hoverEdge", function (p) { if (!fijo) mostrar(htmlArista(p.edge), false); });
+network.on("blurNode", function () { if (!fijo) mostrar(AYUDA, false); });
+network.on("blurEdge", function () { if (!fijo) mostrar(AYUDA, false); });
+var caja = document.getElementById("buscar");
+caja.addEventListener("change", function () { buscar(caja.value); });
+caja.addEventListener("keydown", function (e) { if (e.key === "Enter") buscar(caja.value); });
 network.on("click", function (p) {
   if (p.nodes.length) { fijo = p.nodes[0]; mostrar(htmlNodo(p.nodes[0]), true); }
   else if (p.edges.length) { fijo = p.edges[0]; mostrar(htmlArista(p.edges[0]), true); }
@@ -276,9 +302,11 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
   estilos = estilos or {}
   net = Network(height=f"{alto}px", width="100%", bgcolor="#ffffff", cdn_resources="in_line")
   for u in nodos:
-    net.add_node(u, label=u if u in etiquetas else " ", title=None if panel and u in a.grafo else texto_nodo(u), color=colores.get(u, GRIS),
-                 size=tamanos.get(u, 16 if u in etiquetas else 6),
-                 font={"face": "Arial", "size": 14, "color": "#1f2933"})
+    destacada = u in etiquetas
+    net.add_node(u, label=u, title=None if panel and u in a.grafo else texto_nodo(u), color=colores.get(u, GRIS),
+                 size=tamanos.get(u, 16 if destacada else 6),
+                 font={"face": "Arial", "size": 20 if destacada else 8,
+                       "color": "#1f2933" if destacada else "#52606d"})
   for u, v in aristas:
     e = estilos.get((u, v)) or estilos.get((v, u)) or {}
     base = e.get("color", "#c3cad3")
@@ -287,6 +315,7 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
                  width=e.get("width", 1), dashes=e.get("dashes", False))
   net.set_options("""
   { "physics": {"solver": "forceAtlas2Based", "stabilization": {"iterations": 300}},
+    "nodes": {"scaling": {"label": {"drawThreshold": 7}}},
     "edges": {"smooth": false, "hoverWidth": 2.5, "selectionWidth": 2.5},
     "interaction": {"hover": true, "hoverConnectedEdges": true, "selectConnectedEdges": true,
                     "tooltipDelay": 80} }
@@ -296,7 +325,13 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
     pagina = pagina.replace("</head>", PANEL_CSS + "</head>", 1)
     pagina = pagina.replace('<div id="mynetwork" class="card-body"></div>',
                             '<div id="mynetwork" class="card-body"></div>'
-                            f'<div id="panel" style="height:{alto}px"></div>', 1)
+                            f'<div id="lado" style="height:{alto}px">'
+                            '<div id="buscador"><input id="buscar" list="lista-nodos" autocomplete="off" '
+                            'placeholder="Buscar proteína en el grafo (ej. katG)">'
+                            '<datalist id="lista-nodos">'
+                            + "".join(f'<option value="{u}">' for u in sorted(nodos) if u in a.grafo) +
+                            '</datalist><div class="aviso" id="aviso-busqueda"></div></div>'
+                            '<div id="panel"></div></div>', 1)
     pagina = pagina.replace("</body>", datos_panel(list(nodos), aristas) + PANEL_JS + "</body>", 1)
   pagina = pagina.replace("</body>", """
 <script>

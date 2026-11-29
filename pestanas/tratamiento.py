@@ -13,7 +13,8 @@ def mostrar(red, umbral):
   proteinas = d.proteinas_elegibles(grafo)
   ui.intro("tratamiento")
   ui.explicacion("tratamiento")
-  izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
+  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  izq = der = lateral
 
   # ---------------------------------------------------------------- Controles
   with izq:

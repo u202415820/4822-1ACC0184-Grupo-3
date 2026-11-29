@@ -35,7 +35,8 @@ def mostrar(red, umbral):
   chicas = comps[1:]
   ui.intro("componentes")
   ui.explicacion("componentes")
-  izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
+  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  izq = der = lateral
 
   # ---------------------------------------------------------------- Controles y resumen
   with izq:

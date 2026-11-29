@@ -15,7 +15,8 @@ def mostrar(red, umbral):
   grafo = red["grafo"]
   ui.intro("rutas")
   ui.explicacion("rutas")
-  izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
+  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  izq = der = lateral
 
   # ---------------------------------------------------------------- Controles
   with izq:
@@ -75,7 +76,7 @@ def mostrar(red, umbral):
         maximo = max([n for x, n in r["intermedias"]], default=1)
         tamanos = {x: 8 + 22 * r["cuenta"].get(x, 0) / maximo for x in nodos}   # tamaño = n.º de rutas
         tamanos[s], tamanos[t] = 22, 20
-        colores = {x: ui.AZUL for x in nodos}  # todas las intermedias en azul (también las de la alternativa)
+        colores = {x: ui.AZUL for x in nodos}  # todas las intermedias en azul
         colores[s], colores[t] = ui.NARANJA, ui.MORADO
         estilos = {}
         for u, v in zip(r["alternativa"], r["alternativa"][1:]):

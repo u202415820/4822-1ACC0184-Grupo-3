@@ -17,7 +17,8 @@ def mostrar(red, umbral):
   desc = d.descripciones()
   ui.intro("explorar")
   ui.explicacion("explorar")
-  izq, centro, der = st.columns([1.1, 3, 1.4], gap="small")
+  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  izq = der = lateral
 
   # ---------------------------------------------------------------- Controles
   with izq:
@@ -58,7 +59,7 @@ def mostrar(red, umbral):
         t_bfs = time.perf_counter() - inicio
         aristas = [(u, v) for u in nivel for v in red["mst"][u] if v in nivel and u < v]
         colores, etiquetas, tamanos = {}, {p}, {p: 24}
-        for v in nivel:                        # como en la red completa: nivel 1 azul, nivel 2 verde
+        for v in nivel:                        # nivel 1 azul, nivel 2 verde
           if nivel[v] == 1:
             colores[v], tamanos[v] = ui.AZUL, 14
             etiquetas.add(v)                   # las vecinas directas en el árbol llevan su nombre
