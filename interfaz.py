@@ -1,23 +1,25 @@
 # Piezas visuales que usan todas las pestañas: colores, estilo, tablas, leyendas y el dibujo del grafo.
 
+import re
 import streamlit as st
 import streamlit.components.v1 as components
 from pyvis.network import Network
 
 import algoritmos as a
 
-# ---------------------------------------------------------------- Colores (los mismos del Colab)
+# ---------------------------------------------------------------- Colores
 NARANJA = "#eb6834"   # proteína elegida, origen y dianas
 AZUL = "#2a78d6"      # nivel 1 / intermedias
 VERDE = "#1baf7a"     # nivel 2
 MORADO = "#8e44ad"    # proteínas de resistencia (destino)
 ROJO = "#c0392b"      # bloqueadas por un esquema
 GRIS = "#9aa5b1"      # resto
+RESALTE = "#1f2933"   # interacción bajo el mouse
 
 ESTILO = """
 <style>
 html, body, .stApp, .stMarkdown, button, input, select, textarea, table { font-family: Arial, Helvetica, sans-serif; }
-.block-container { padding-top: 0.8rem; padding-bottom: 1rem; max-width: 1500px; }
+.block-container { padding-top: 0.8rem; padding-bottom: 1rem; padding-left: 2rem; padding-right: 2rem; max-width: 100%; }
 header[data-testid="stHeader"] { display: none; }
 .barra { background: #1f2a37; color: #e4e9ee; padding: 12px 20px; border-radius: 4px; display: flex;
          justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
@@ -103,7 +105,7 @@ def pills(ruta, s, t):
 
 
 # ---------------------------------------------------------------- Dibujo interactivo (pyvis)
-def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto=520):
+def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto=620):
   """nodos: proteínas · aristas: pares (u, v) · colores/tamanos: por proteína ·
   etiquetas: proteínas que muestran su nombre · estilos: por arista {color, width, dashes}."""
   tamanos = tamanos or {}
@@ -115,16 +117,17 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
                  font={"face": "Arial", "size": 14, "color": "#1f2933"})
   for u, v in aristas:
     e = estilos.get((u, v)) or estilos.get((v, u)) or {}
-    net.add_edge(u, v, title=f"{u} – {v}: {a.peso[(u, v)]}", color=e.get("color", "#c3cad3"),
+    base = e.get("color", "#c3cad3")
+    net.add_edge(u, v, title=f"{u} – {v}: {a.peso[(u, v)]}",
+                 color={"color": base, "hover": RESALTE, "highlight": RESALTE},
                  width=e.get("width", 1), dashes=e.get("dashes", False))
   net.set_options("""
   { "physics": {"solver": "forceAtlas2Based", "stabilization": {"iterations": 300}},
-    "edges": {"smooth": false},
-    "interaction": {"hover": true, "tooltipDelay": 80} }
+    "edges": {"smooth": false, "hoverWidth": 2.5, "selectionWidth": 2.5},
+    "interaction": {"hover": true, "hoverConnectedEdges": true, "selectConnectedEdges": true,
+                    "tooltipDelay": 80} }
   """)
   pagina = net.generate_html()
-  # 1) Cuando termina de acomodarse, se apaga la física: el grafo deja de moverse.
-  # 2) Las pestañas ocultas dibujan el grafo con ancho 0: al mostrarse, se vuelve a centrar.
   pagina = pagina.replace("</body>", """
 <script>
 function centrar() { if (typeof network !== "undefined") { network.redraw(); network.fit(); } }
@@ -138,3 +141,10 @@ window.addEventListener("resize", centrar);
     st.iframe(pagina, height=alto + 20)
   else:
     components.html(pagina, height=alto + 20)
+
+
+def funcion_corta(texto):
+  """Primera parte legible de la descripción de STRING (sin longitudes ni datos de secuencia)."""
+  texto = re.sub(r"^.*?len: \d+ aa\.\s*", "", texto)      # quita "Rv1808, (MTV049.30), len: 409 aa."
+  texto = re.split(r";|\s\(", texto)[0].strip()
+  return texto if len(texto) <= 80 else texto[:77] + "…"
