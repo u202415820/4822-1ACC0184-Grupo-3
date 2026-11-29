@@ -354,3 +354,26 @@ def mejores_rutas(G, s, t, L, conf_min, k):
   bt(s, 1.0)
   rutas.sort(key=lambda x: -x[1])        # de la más confiable a la menos
   return rutas[:k]
+
+
+def componentes_ufds(G):
+  """Componentes conexas con UFDS (Quick-Union con unión por rango):
+  se une cada par de proteínas que interactúan; las que comparten raíz son una componente."""
+  idx = {}
+  for i, u in enumerate(G):
+    idx[u] = i
+  parent = list(range(len(idx)))
+  rank = [0] * len(idx)
+  for u in G:
+    for v in G[u]:
+      x = find(parent, idx[u])
+      y = find(parent, idx[v])
+      if x != y:
+        union_rango(parent, rank, x, y)
+  grupos = {}
+  for u in G:
+    raiz = find(parent, idx[u])
+    if raiz not in grupos:
+      grupos[raiz] = []
+    grupos[raiz].append(u)
+  return list(grupos.values())
