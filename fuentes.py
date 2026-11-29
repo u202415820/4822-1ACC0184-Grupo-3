@@ -41,6 +41,11 @@ GENES_OMS = {
   "Etionamida (Eto)": ["ethA", "inhA"],
 }
 
+# Genes del catálogo de la OMS (2021) para fármacos que no están en la NTS N° 221 (solo información).
+OTROS_GENES_OMS = {
+  "rpsL": "Asociada a resistencia a estreptomicina (OMS, 2021), un fármaco que no está en los esquemas de la NTS N° 221",
+}
+
 # Proteínas asociadas a resistencia que se usan como destino
 # (OMS, 2021: rpoA y rpoC para rifampicina; ahpC, katG e inhA para isoniazida)
 DESTINOS = ["rpoA", "rpoC", "ahpC", "katG", "inhA", "rpoB"]

@@ -2,12 +2,14 @@
 # para no repetirlos cada vez que el usuario toca un control.
 
 import gzip
+import os
 import time
 
 import streamlit as st
 
 import algoritmos as a
 import fuentes as f
+import textos as t
 
 
 @st.cache_resource
@@ -48,6 +50,54 @@ def descripciones():
       datos = linea.rstrip("\n").split("\t")
       desc[datos[1]] = datos[3].split(";")[0]
   return desc
+
+
+ARCHIVO_DETALLE = os.path.join(a.CARPETA, "83332.protein.links.detailed.v12.5.txt.gz")
+
+
+@st.cache_resource
+def evidencias():
+  """Puntaje de cada tipo de evidencia por interacción (archivo detallado de STRING).
+  Solo guarda las interacciones con puntaje combinado >= 400 (el umbral más bajo de la app).
+  Si el archivo no está, devuelve {} y la app funciona igual, sin el detalle."""
+  if not os.path.exists(ARCHIVO_DETALLE):
+    return {}
+  nombres = a.leer_nombres()
+  evid = {}
+  with gzip.open(ARCHIVO_DETALLE, "rt", encoding="utf-8") as archivo:
+    columnas = archivo.readline().split()
+    pos = {c: i for i, c in enumerate(columnas)}
+    for linea in archivo:
+      datos = linea.split()
+      if int(datos[pos["combined_score"]]) < 400:
+        continue
+      u, v = nombres[datos[0]], nombres[datos[1]]
+      if u < v:                                   # cada par viene dos veces: se guarda una
+        evid[(u, v)] = tuple(int(datos[pos[canal]]) if canal in pos else 0 for canal, _, _ in t.CANALES)
+  return evid
+
+
+def evidencia(u, v):
+  """Puntaje (0-1000) de cada tipo de evidencia, en el orden de textos.CANALES; None si no hay datos."""
+  return evidencias().get((min(u, v), max(u, v)))
+
+
+def diana_de(proteina):
+  """Fármacos cuya diana (origen de las búsquedas) es esta proteína."""
+  return [nombre for nombre, prots in f.PROTEINAS.items() if proteina in prots]
+
+
+def rol_de(proteina):
+  """Texto corto con el papel de la proteína frente a los fármacos."""
+  partes = []
+  if diana_de(proteina):
+    partes.append("Diana de " + ", ".join(diana_de(proteina)))
+  resistencia = farmacos_de(proteina)
+  if resistencia:
+    partes.append("Asociada a resistencia a " + ", ".join(resistencia) + " (OMS, 2021)")
+  if proteina in f.OTROS_GENES_OMS:
+    partes.append(f.OTROS_GENES_OMS[proteina])
+  return " · ".join(partes) if partes else "Sin relación conocida con los fármacos de la norma"
 
 
 def proteinas_elegibles(grafo):

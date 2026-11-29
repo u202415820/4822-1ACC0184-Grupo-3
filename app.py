@@ -9,6 +9,7 @@ import algoritmos as a
 import datos as d
 import fuentes as f
 import interfaz as ui
+import textos as t
 from pestanas import componentes, explorar, rutas, tratamiento
 
 ui.aplicar_estilo()
@@ -31,6 +32,10 @@ col_cifras.markdown(
   f"Detalle en la pestaña Componentes'><b>{red['componentes']}</b> componentes conexas</span>"
   f"<span title='Interacciones del árbol de expansión mínima (Kruskal)'><b>{ui.miles(len(red['arbol']))}</b> interacciones en el MST</span>"
   f"</div>", unsafe_allow_html=True)
+
+ui.html(f"<div class='nota' style='margin:4px 0 2px'>{t.LINEA_GLOSARIO}</div>")
+with st.expander("Cómo leer esta red: qué es cada círculo, línea y número"):
+  st.markdown(t.COMO_LEER)
 
 # ---------------------------------------------------------------- Pestañas
 tab_explorar, tab_rutas, tab_tratamiento, tab_componentes = st.tabs(["Explorar", "Rutas", "Tratamiento", "Componentes"])
