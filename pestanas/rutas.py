@@ -8,6 +8,8 @@ import datos as d
 import fuentes as f
 import interfaz as ui
 
+PALETA_FF = ["#2a78d6", "#1baf7a", "#8e44ad", "#d4a017", "#c0392b", "#16a2b8", "#7f8c2d", "#d35400", "#52606d"]
+
 
 def mostrar(red, umbral):
   grafo = red["grafo"]
@@ -32,6 +34,8 @@ def mostrar(red, umbral):
                                 "(por ejemplo, 0,75 × 0,75 × 0,75 = 0,42). Las rutas por debajo se descartan.")
       ui.html("<div class='nota'>Confianza de una ruta = producto de los puntajes de sus interacciones / 1000.</div>")
       bloquear = st.checkbox("Bloquear la interacción directa")
+      vista_ff = st.toggle("Ver los caminos independientes (Ford-Fulkerson)",
+                           help="Dibuja los caminos que encuentra Ford-Fulkerson: ninguno comparte una interacción")
 
   if s not in grafo or t not in grafo:
     st.warning("Con este umbral, el origen o el destino no está en la red.")
@@ -46,6 +50,25 @@ def mostrar(red, umbral):
       ui.cabecera(f"Rutas de {s} a {t}", f"{r['n_rutas']} rutas · L ≤ {L} · confianza ≥ {ui.coma(conf_min, 2)}")
       if not r["ruta"]:
         st.info("No hay ninguna ruta entre estas proteínas.")
+      elif vista_ff:
+        caminos = d.caminos_ff(umbral, s, t, bloquear)
+        ui.html(f"<div class='nota'><b>{len(caminos)} caminos independientes.</b> Cada color es un camino y ninguno "
+                f"comparte una interacción con otro. Cada uno llega a {t} por una interacción distinta: por eso no "
+                f"puede haber más que las {len(grafo[t])} interacciones de {t} ni las {len(grafo[s])} de {s}. "
+                f"Para separar {s} de {t} habría que cortar al menos {len(caminos)} interacciones.</div>")
+        nodos, aristas, estilos = {s, t}, [], {}
+        for k, camino in enumerate(caminos):
+          nodos.update(camino)
+          for u, v in zip(camino, camino[1:]):
+            aristas.append((u, v))
+            estilos[(u, v)] = {"color": PALETA_FF[k % len(PALETA_FF)], "width": 3}
+        colores = {x: ui.AZUL for x in nodos}
+        colores[s], colores[t] = ui.NARANJA, ui.MORADO
+        tamanos = {x: 9 for x in nodos}
+        tamanos[s], tamanos[t] = 24, 22
+        ui.dibujar(nodos, aristas, colores, {s, t}, tamanos, estilos)
+        ui.leyenda([(ui.NARANJA, "Origen", "punto"), (ui.MORADO, "Destino", "punto"),
+                    (ui.AZUL, "Proteínas de paso", "punto"), ("#8e44ad", "Un color por camino", "linea")])
       else:
         G_dib = a.sin_arista(grafo, s, t) if bloquear else grafo
         nodos, aristas = d.subgrafo_rutas(G_dib, r, s, t)
@@ -64,6 +87,13 @@ def mostrar(red, umbral):
                     (ui.NARANJA, "Ruta UCS", "linea"), (ui.NARANJA, "Alternativa si se bloquea", "guion"),
                     (ui.AZUL, "Intermedias (tamaño = n.º de rutas)", "punto")])
 
+    if vista_ff and r["ruta"]:
+      with st.container(border=True):
+        caminos = d.caminos_ff(umbral, s, t, bloquear)
+        ui.cabecera(f"Caminos independientes (Ford-Fulkerson) · {len(caminos)}")
+        ui.tabla(["#", "Camino", "Interacciones"],
+                 [[k + 1, " – ".join(c), len(c) - 1] for k, c in enumerate(sorted(caminos, key=len))],
+                 numericas=(0, 2))
     with st.container(border=True):
       ui.cabecera(f"Rutas encontradas (backtracking) · las {len(r['mejores'])} más confiables de {r['n_rutas']}")
       ui.tabla(["#", "Ruta", "Interacciones", "Confianza"],

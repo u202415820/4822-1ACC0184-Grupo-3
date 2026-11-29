@@ -1,5 +1,6 @@
 # Piezas visuales que usan todas las pestañas: colores, estilo, tablas, leyendas y el dibujo del grafo.
 
+import json
 import re
 import streamlit as st
 import streamlit.components.v1 as components
@@ -136,20 +137,152 @@ def explicacion(clave):
     st.markdown(t.SIGNIFICA[clave])
 
 
-def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto=620):
+
+# ---------------------------------------------------------------- Panel de información dentro del grafo
+PANEL_CSS = """
+<style>
+  .card { display: flex; flex-direction: row; border: none !important; }
+  #mynetwork { flex: 1; width: auto !important; }
+  #panel { width: 290px; flex: none; box-sizing: border-box; overflow-y: auto; padding: 10px 12px;
+           font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; color: #1f2933; line-height: 1.45;
+           border: 1px solid #cfd6dd; border-left: 3px solid #eb6834; background: #fbfcfd; }
+  #panel h3 { margin: 0 0 2px; font-size: 17px; }
+  #panel .mut { color: #52606d; }
+  #panel .rol { background: #fdeee7; color: #9b3a12; border-radius: 3px; padding: 3px 6px; margin: 6px 0; }
+  #panel .sec { font-weight: bold; margin: 10px 0 4px; }
+  #panel table { width: 100%; border-collapse: collapse; }
+  #panel td { padding: 2px 0; border-bottom: 1px solid #e4e7eb; }
+  #panel td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #panel .barra { display: inline-block; height: 7px; background: #2a78d6; border-radius: 2px; }
+  #panel .top { display: flex; justify-content: space-between; align-items: center; color: #52606d; font-size: 11px; }
+  #panel button { border: 1px solid #cfd6dd; background: #fff; border-radius: 3px; cursor: pointer; font-size: 11px; }
+  #panel a { color: #2a78d6; cursor: pointer; text-decoration: underline; }
+</style>
+"""
+
+PANEL_JS = """
+<script>
+var fijo = null;
+var AYUDA = "<div class='top'><span>Información</span></div>" +
+  "<p><b>Pasa el mouse</b> sobre una proteína (círculo) o una interacción (línea) para ver qué es.</p>" +
+  "<p><b>Haz clic</b> para fijar la información aquí y leerla con calma. Clic en un espacio vacío para soltarla.</p>" +
+  "<p class='mut'>El puntaje de cada interacción (0–1000) es la probabilidad, por mil, de que la asociación " +
+  "funcional sea real según STRING.</p>";
+function cabecera(f) {
+  return "<div class='top'><span>" + (f ? "Fijado" : "Vista rápida · clic para fijar") + "</span>" +
+         (f ? "<button onclick='soltar()'>✕ Cerrar</button>" : "") + "</div>";
+}
+function htmlNodo(id) {
+  var n = INFO_N[id]; if (!n) return AYUDA;
+  var h = "<h3>" + id + "</h3><div class='mut'>" + n.funcion + "</div><div class='rol'>" + n.rol + "</div>";
+  h += "<div>" + n.grado + " interacciones · " + n.componente + "</div>";
+  if (n.vecinas.length) {
+    h += "<div class='sec'>Sus asociaciones más confiables</div><table>";
+    n.vecinas.forEach(function (v) {
+      h += "<tr><td><a onclick='ir(\\"" + v[0] + "\\")'>" + v[0] + "</a></td><td class='n'>" + v[1] +
+           "</td><td class='n'>" + v[2] + "</td></tr>";
+    });
+    h += "</table>";
+    if (n.total > n.vecinas.length) h += "<div class='mut'>… y " + (n.total - n.vecinas.length) + " más.</div>";
+    h += "<div class='mut' style='margin-top:6px'>Puntaje y probabilidad de que la asociación sea real. " +
+         "Clic en un nombre para ir a esa proteína, si está en el grafo.</div>";
+  }
+  return h;
+}
+function htmlArista(id) {
+  var e = INFO_E[id]; if (!e) return AYUDA;
+  var h = "<h3>" + e.u + " – " + e.v + "</h3>";
+  h += "<div class='rol'>Asociación funcional · puntaje " + e.puntaje + " = " + e.prob + " de probabilidad de que sea real</div>";
+  h += "<div class='mut'>Significa que las dos proteínas participan en un mismo proceso de la célula. " +
+       "No necesariamente se tocan físicamente.</div>";
+  h += "<div class='sec'>" + e.u + "</div><div class='mut'>" + e.fu + "</div>";
+  h += "<div class='sec'>" + e.v + "</div><div class='mut'>" + e.fv + "</div>";
+  if (e.evid.length) {
+    h += "<div class='sec'>En qué evidencia se apoya</div><table>";
+    e.evid.forEach(function (x) {
+      h += "<tr><td><b>" + x[0] + "</b><br><span class='mut'>" + x[2] + "</span></td><td class='n'>" +
+           "<span class='barra' style='width:" + Math.max(3, 60 * x[1]) + "px'></span> " + x[1].toFixed(2).replace(".", ",") + "</td></tr>";
+    });
+    h += "</table><div class='mut' style='margin-top:6px'>Cada tipo va de 0 a 1. STRING los combina en el puntaje final.</div>";
+    if (e.solo_textos) h += "<div class='rol' style='margin-top:8px'>Esta asociación se apoya casi solo en artículos " +
+      "científicos: las dos proteínas se estudian juntas (por ejemplo, porque ambas se relacionan con la resistencia), " +
+      "pero STRING no tiene datos experimentales ni de bases de datos curadas que muestren que actúan juntas.</div>";
+  } else if (!HAY_EVIDENCIA) {
+    h += "<div class='mut' style='margin-top:8px'>El detalle por tipo de evidencia necesita el archivo detallado de STRING.</div>";
+  }
+  return h;
+}
+function mostrar(html, f) { document.getElementById("panel").innerHTML = cabecera(f) + html; }
+function soltar() { fijo = null; mostrar(AYUDA, false); }
+function ir(id) {
+  if (network.body.nodes[id]) { network.selectNodes([id]); network.focus(id, {scale: 1.3, animation: true}); }
+  fijo = id; mostrar(htmlNodo(id), true);
+}
+mostrar(AYUDA, false);
+network.on("hoverNode", function (p) { if (!fijo) mostrar(htmlNodo(p.node), false); });
+network.on("hoverEdge", function (p) { if (!fijo) mostrar(htmlArista(p.edge), false); });
+network.on("click", function (p) {
+  if (p.nodes.length) { fijo = p.nodes[0]; mostrar(htmlNodo(p.nodes[0]), true); }
+  else if (p.edges.length) { fijo = p.edges[0]; mostrar(htmlArista(p.edges[0]), true); }
+  else { soltar(); }
+});
+</script>
+"""
+
+
+def datos_panel(nodos, aristas):
+  """Información de cada proteína y cada interacción dibujada, para el panel (en JSON)."""
+  desc = d.descripciones()
+  evid = d.evidencias()
+  comp_de = d.RED_ACTUAL.get("componente_de", {})
+  comps = d.RED_ACTUAL.get("lista_componentes", [])
+  info_n, info_e = {}, {}
+  for u in nodos:
+    if u not in a.grafo:
+      continue
+    i = comp_de.get(u, 0)
+    tam = len(comps[i]) if comps else 0
+    vecinas = sorted(a.grafo[u], key=lambda v: -a.peso[(u, v)])
+    info_n[u] = {
+      "funcion": funcion_corta(desc.get(u, ""), 160), "rol": d.rol_de(u), "grado": len(a.grafo[u]),
+      "componente": (f"componente principal ({miles(tam)} proteínas)" if i == 0
+                     else f"componente pequeña de {tam} proteínas"),
+      "vecinas": [[v, a.peso[(u, v)], coma(a.peso[(u, v)] / 10, 1) + " %"] for v in vecinas[:10]],
+      "total": len(vecinas),
+    }
+  for u, v in aristas:
+    p = a.peso[(u, v)]
+    ev = d.evidencia(u, v) or ()
+    info_e[f"{u}|{v}"] = {
+      "u": u, "v": v, "puntaje": p, "prob": coma(p / 10, 1) + " %",
+      "fu": funcion_corta(desc.get(u, ""), 160), "fv": funcion_corta(desc.get(v, ""), 160),
+      "evid": [[nombre, x / 1000, explica] for x, (_, nombre, explica) in zip(ev, t.CANALES) if x > 0],
+      # Artículos >= 0,5 y ningún otro tipo de evidencia >= 0,15
+      "solo_textos": bool(ev) and dict(zip([c for c, _, _ in t.CANALES], ev)).get("textmining", 0) >= 500
+                     and all(x < 150 for x, (c, _, _) in zip(ev, t.CANALES) if c != "textmining"),
+    }
+  for e in info_e.values():
+    e["evid"].sort(key=lambda x: -x[1])
+  texto = ("<script>var INFO_N = " + json.dumps(info_n, ensure_ascii=False) + ";\n"
+           "var INFO_E = " + json.dumps(info_e, ensure_ascii=False) + ";\n"
+           "var HAY_EVIDENCIA = " + ("true" if evid else "false") + ";</script>")
+  return texto.replace("</", "<\\/").replace("<\\/script>", "</script>")
+
+
+def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto=620, panel=True):
   """nodos: proteínas · aristas: pares (u, v) · colores/tamanos: por proteína ·
   etiquetas: proteínas que muestran su nombre · estilos: por arista {color, width, dashes}."""
   tamanos = tamanos or {}
   estilos = estilos or {}
   net = Network(height=f"{alto}px", width="100%", bgcolor="#ffffff", cdn_resources="in_line")
   for u in nodos:
-    net.add_node(u, label=u if u in etiquetas else " ", title=texto_nodo(u), color=colores.get(u, GRIS),
+    net.add_node(u, label=u if u in etiquetas else " ", title=None if panel and u in a.grafo else texto_nodo(u), color=colores.get(u, GRIS),
                  size=tamanos.get(u, 16 if u in etiquetas else 6),
                  font={"face": "Arial", "size": 14, "color": "#1f2933"})
   for u, v in aristas:
     e = estilos.get((u, v)) or estilos.get((v, u)) or {}
     base = e.get("color", "#c3cad3")
-    net.add_edge(u, v, title=texto_arista(u, v),
+    net.add_edge(u, v, id=f"{u}|{v}", title=None if panel else texto_arista(u, v),
                  color={"color": base, "hover": RESALTE, "highlight": RESALTE},
                  width=e.get("width", 1), dashes=e.get("dashes", False))
   net.set_options("""
@@ -159,6 +292,12 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
                     "tooltipDelay": 80} }
   """)
   pagina = net.generate_html()
+  if panel:
+    pagina = pagina.replace("</head>", PANEL_CSS + "</head>", 1)
+    pagina = pagina.replace('<div id="mynetwork" class="card-body"></div>',
+                            '<div id="mynetwork" class="card-body"></div>'
+                            f'<div id="panel" style="height:{alto}px"></div>', 1)
+    pagina = pagina.replace("</body>", datos_panel(list(nodos), aristas) + PANEL_JS + "</body>", 1)
   pagina = pagina.replace("</body>", """
 <script>
 function centrar() { if (typeof network !== "undefined") { network.redraw(); network.fit(); } }
@@ -174,8 +313,8 @@ window.addEventListener("resize", centrar);
     components.html(pagina, height=alto + 20)
 
 
-def funcion_corta(texto):
+def funcion_corta(texto, largo=80):
   """Primera parte legible de la descripción de STRING (sin longitudes ni datos de secuencia)."""
   texto = re.sub(r"^.*?len: \d+ aa\.\s*", "", texto)      # quita "Rv1808, (MTV049.30), len: 409 aa."
   texto = re.split(r";|\s\(", texto)[0].strip()
-  return texto if len(texto) <= 80 else texto[:77] + "…"
+  return texto if len(texto) <= largo else texto[:largo - 3] + "…"

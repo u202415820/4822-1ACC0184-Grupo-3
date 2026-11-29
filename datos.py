@@ -35,9 +35,14 @@ def cargar_red(umbral):
   }
 
 
+RED_ACTUAL = {}   # la red del umbral elegido (la usa el panel del grafo)
+
+
 def activar(red):
   """algoritmos.py usa variables globales (peso, labels, w2i): las apuntamos a la red elegida."""
   a.grafo, a.peso, a.labels, a.w2i = red["grafo"], red["peso"], red["labels"], red["w2i"]
+  RED_ACTUAL.clear()
+  RED_ACTUAL.update(red)
 
 
 @st.cache_resource
@@ -160,6 +165,15 @@ def calcular_rutas(umbral, s, t, L, conf_min, bloquear_directa, quitar):
     "llamadas": llamadas, "mejores": mejores, "flujo": flujo, "ruta_mst": ruta_mst,
     "t_ucs": t_ucs, "t_bt": t_bt, "t_ff": t_ff,
   }
+
+
+@st.cache_data(show_spinner=False)
+def caminos_ff(umbral, s, t, bloquear_directa):
+  """Los caminos independientes que encuentra Ford-Fulkerson entre s y t."""
+  red = cargar_red(umbral)
+  activar(red)
+  G = a.sin_arista(red["grafo"], s, t) if bloquear_directa else red["grafo"]
+  return a.caminos_independientes(G, s, t)
 
 
 def subgrafo_rutas(G, r, s, t, extra=()):

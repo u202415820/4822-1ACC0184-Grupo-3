@@ -154,7 +154,7 @@ def ucs(G, s, t):
   dist = {s: 0}
   path = {s: -1}
   visited = {}
-  cola = [(0, s)]                 # cola de prioridad: (costo, proteína)
+  cola = [(0, s)]                 # cola de prioridad (costo, proteína)
 
   while cola:
     c, u = heapq.heappop(cola)    # sale la de menor costo
@@ -196,7 +196,7 @@ def rutas_backtracking(G, s, t, L, conf_min):
     total["llamadas"] += 1
     if u == t:
       total["rutas"] += 1
-      for x in ruta[1:-1]:    # contamos al vuelo, sin guardar la ruta
+      for x in ruta[1:-1]:    # contamos sin guardar la ruta
         if x not in cuenta:
           cuenta[x] = 0
         cuenta[x] += 1
@@ -265,7 +265,7 @@ def FordFulkerson(G, source, sink):
     parent = {}
   return max_flow
 
-# Unión por rango (como applyUnion en clase): el árbol más bajo se cuelga del más alto
+# Unión por rango: el árbol más bajo se cuelga del más alto
 def union_rango(parent, rank, x, y):
   if rank[x] < rank[y]:
     parent[x] = y
@@ -299,7 +299,7 @@ def kruskal(G, rango=True):
       if rango:
         union_rango(parent, rank, x, y)
       else:
-        parent[x] = y             # Quick-Union simple de la sección 15
+        parent[x] = y             # Quick-Union simple
   return arbol
 
 def lista_adyacencia(G, arbol):
@@ -377,3 +377,44 @@ def componentes_ufds(G):
       grupos[raiz] = []
     grupos[raiz].append(u)
   return list(grupos.values())
+
+
+def caminos_independientes(G, source, sink):
+  """Ford-Fulkerson (igual que FordFulkerson) y, al final, los caminos que usó el flujo.
+  Con capacidad 1, el flujo neto de u a v es 1 si la interacción quedó usada en ese sentido."""
+  cap = {}
+  for u in G:
+    for v in G[u]:
+      cap[(u, v)] = 1
+  parent = {}
+  flujo = 0
+  while BFS(cap, G, source, sink, parent):
+    flujo += 1
+    v = sink
+    while v != source:
+      u = parent[v]
+      cap[(u, v)] -= 1
+      cap[(v, u)] += 1
+      v = u
+    parent = {}
+  # Descomposición del flujo: aristas con flujo neto 1 de u a v
+  salida = {}
+  for (u, v), c in cap.items():
+    if c == 0 and cap[(v, u)] == 2:
+      salida.setdefault(u, []).append(v)
+  caminos = []
+  for _ in range(flujo):
+    camino = [source]
+    pos = {source: 0}
+    u = source
+    while u != sink:
+      v = salida[u].pop()
+      if v in pos:                      # se cerró un ciclo: se descarta esa vuelta
+        camino = camino[:pos[v] + 1]
+        pos = {x: i for i, x in enumerate(camino)}
+      else:
+        camino.append(v)
+        pos[v] = len(camino) - 1
+      u = v
+    caminos.append(camino)
+  return caminos
