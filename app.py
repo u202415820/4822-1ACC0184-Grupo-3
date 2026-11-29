@@ -9,7 +9,7 @@ import algoritmos as a
 import datos as d
 import fuentes as f
 import interfaz as ui
-from pestanas import explorar, rutas, tratamiento
+from pestanas import componentes, explorar, rutas, tratamiento
 
 ui.aplicar_estilo()
 
@@ -24,18 +24,23 @@ red = d.cargar_red(umbral)
 d.activar(red)
 grafo = red["grafo"]
 col_cifras.markdown(
-  f"<div class='cifras'><span><b>{ui.miles(len(grafo))}</b> proteínas</span>"
-  f"<span><b>{ui.miles(a.contar_aristas(grafo))}</b> interacciones</span>"
-  f"<span><b>{red['componentes']}</b> componentes conexas</span>"
-  f"<span><b>{ui.miles(len(red['arbol']))}</b> interacciones en el MST</span></div>", unsafe_allow_html=True)
+  f"<div class='cifras'>"
+  f"<span title='Proteínas con al menos una interacción de puntaje ≥ {umbral}'><b>{ui.miles(len(grafo))}</b> proteínas</span>"
+  f"<span title='Interacciones con puntaje ≥ {umbral}'><b>{ui.miles(a.contar_aristas(grafo))}</b> interacciones</span>"
+  f"<span title='Grupos de proteínas conectadas entre sí y sin interacciones con el resto. "
+  f"Detalle en la pestaña Componentes'><b>{red['componentes']}</b> componentes conexas</span>"
+  f"<span title='Interacciones del árbol de expansión mínima (Kruskal)'><b>{ui.miles(len(red['arbol']))}</b> interacciones en el MST</span>"
+  f"</div>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- Pestañas
-tab_explorar, tab_rutas, tab_tratamiento = st.tabs(["Explorar", "Rutas", "Tratamiento"])
+tab_explorar, tab_rutas, tab_tratamiento, tab_componentes = st.tabs(["Explorar", "Rutas", "Tratamiento", "Componentes"])
 with tab_explorar:
   explorar.mostrar(red, umbral)
 with tab_rutas:
   rutas.mostrar(red, umbral)
 with tab_tratamiento:
   tratamiento.mostrar(red, umbral)
+with tab_componentes:
+  componentes.mostrar(red, umbral)
 
 ui.html(f"<div class='aviso'>{f.AVISO}</div>")
