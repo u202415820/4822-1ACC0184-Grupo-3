@@ -24,7 +24,7 @@ def posible_operon(proteinas):
 
 
 def nombre_comp(i, c):
-  return f"{i + 1} · {'principal · ' if i == 0 else ''}{ui.miles(len(c))} proteínas"
+  return f"Componente {i + 1}{' (la principal)' if i == 0 else ''}: {ui.miles(len(c))} proteínas"
 
 
 def mostrar(red, umbral):
@@ -43,7 +43,8 @@ def mostrar(red, umbral):
       ui.cabecera("Componentes conexas")
       opciones = list(range(len(comps)))
       i = st.selectbox("Ver el detalle de la componente", opciones, index=1 if len(comps) > 1 else 0,
-                       format_func=lambda k: nombre_comp(k, comps[k]))
+                       format_func=lambda k: nombre_comp(k, comps[k]),
+                       help="Numeradas de la más grande a la más chica. Entre las del mismo tamaño el orden no significa nada")
       st.metric("Componentes", len(comps))
       tam = {}
       for c in chicas:
