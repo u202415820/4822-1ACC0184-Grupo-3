@@ -29,8 +29,8 @@ header[data-testid="stHeader"] { display: none; }
 .barra b { font-size: 18px; letter-spacing: .02em; }
 .barra span { color: #aab6c3; font-size: 13px; }
 .cifras { display: flex; flex-wrap: wrap; gap: 26px; font-size: 13px; color: #3e4c59; padding: 8px 4px; }
-.ph { font-size: 11px; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; color: #52606d;
-      border-bottom: 1px solid #cfd6dd; padding-bottom: 6px; margin-bottom: 8px; display: flex;
+.ph { font-size: 11px; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; color: #2a78d6;
+      border-bottom: 1px solid #c9dcf3; padding-bottom: 6px; margin-bottom: 8px; display: flex;
       justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 .ph i { font-style: normal; text-transform: none; letter-spacing: 0; }
 .leyenda { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: #3e4c59; padding-top: 6px; }
@@ -45,6 +45,10 @@ table.t { border-collapse: collapse; width: 100%; font-size: 13px; background: #
 table.t td, table.t th { padding: 6px 9px; border-bottom: 1px solid #e1e6eb; text-align: left; }
 table.t th { font-size: 11px; color: #52606d; background: #eef1f4; }
 table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; }
+/* quita el margen negativo de Streamlit para que el texto no quede pegado al borde de la tarjeta */
+[data-testid="stMarkdownContainer"]:has(> .nota),
+[data-testid="stMarkdownContainer"]:has(> table.t),
+[data-testid="stMarkdownContainer"]:has(> .leyenda) { margin-bottom: 0 !important; }
 .aviso { background: #fff7e0; border: 1px solid #e8cf8a; border-radius: 4px; padding: 9px 12px;
          font-size: 12.5px; color: #6b4e00; margin-top: 10px; }
 </style>
@@ -53,6 +57,12 @@ table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nu
 
 def aplicar_estilo():
   st.markdown(ESTILO, unsafe_allow_html=True)
+
+
+def columnas(alto_lateral):
+  """Grafo a la izquierda y columna lateral con barra de desplazamiento, del mismo alto que el grafo."""
+  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  return centro, lateral.container(height=alto_lateral, border=False)
 
 
 def html(texto):

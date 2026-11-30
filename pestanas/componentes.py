@@ -34,7 +34,7 @@ def mostrar(red, umbral):
   principal = comps[0]
   chicas = comps[1:]
   ui.intro("componentes")
-  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  centro, lateral = ui.columnas(719)
   izq = der = lateral
 
   # ---------------------------------------------------------------- Controles y resumen

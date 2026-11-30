@@ -18,6 +18,7 @@ ui.aplicar_estilo()
 ui.html("<div class='barra'><div><b>Red TB</b> &nbsp; <span>Explorador de la red de proteínas de "
         "<i>M. tuberculosis</i> H37Rv</span></div><span>STRING v12.5 · Grupo 3 · Complejidad Algorítmica</span></div>")
 
+ui.html("<div style='height:10px'></div>")
 col_cifras, col_umbral = st.columns([5, 1], vertical_alignment="center")
 umbral = col_umbral.selectbox("Umbral de confianza", [700, 900, 400], label_visibility="collapsed",
                               format_func=lambda u: f"Umbral {u}" + (" (proyecto)" if u == 700 else ""))

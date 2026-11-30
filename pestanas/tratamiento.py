@@ -12,7 +12,7 @@ def mostrar(red, umbral):
   grafo = red["grafo"]
   proteinas = d.proteinas_elegibles(grafo)
   ui.intro("tratamiento")
-  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  centro, lateral = ui.columnas(746)
   izq = der = lateral
 
   # ---------------------------------------------------------------- Controles
@@ -69,16 +69,6 @@ def mostrar(red, umbral):
       ui.leyenda([(ui.ROJO, "Bloqueada por el esquema", "punto"), ("#e8a59b", "Ruta que desaparece", "guion"),
                   (ui.NARANJA, "Ruta UCS después del bloqueo", "linea")])
 
-    with st.container(border=True):
-      ui.cabecera(f"Todos los esquemas para {s} → {t}")
-      filas = [["Sin tratamiento", "—", antes["n_rutas"], antes["flujo"]]]
-      for nombre in f.ESQUEMAS:
-        q = d.bloqueadas(nombre, s, t)
-        r = d.calcular_rutas(umbral, s, t, 3, 0.90, False, q)
-        ini, fin = ("<b>", "</b>") if nombre == esquema else ("", "")
-        filas.append([f"{ini}{nombre.split(':')[0]}{fin}", ", ".join(q), f"{ini}{r['n_rutas']}{fin}", f"{ini}{r['flujo']}{fin}"])
-      ui.tabla(["Esquema", "Proteínas bloqueadas", "Rutas", "Caminos indep."], filas, numericas=(2, 3))
-
   # ---------------------------------------------------------------- Antes y después
   with der:
     with st.container(border=True):
@@ -115,6 +105,17 @@ def mostrar(red, umbral):
       st.divider()
       ui.html("<div class='nota'>Es una hipótesis computacional sobre la red, no una predicción clínica. "
               "El origen y el destino nunca se bloquean.</div>")
+
+  # ---------------------------------------------------------------- Tablas
+  with st.container(border=True):
+    ui.cabecera(f"Todos los esquemas para {s} → {t}")
+    filas = [["Sin tratamiento", "—", antes["n_rutas"], antes["flujo"]]]
+    for nombre in f.ESQUEMAS:
+      q = d.bloqueadas(nombre, s, t)
+      r = d.calcular_rutas(umbral, s, t, 3, 0.90, False, q)
+      ini, fin = ("<b>", "</b>") if nombre == esquema else ("", "")
+      filas.append([f"{ini}{nombre.split(':')[0]}{fin}", ", ".join(q), f"{ini}{r['n_rutas']}{fin}", f"{ini}{r['flujo']}{fin}"])
+    ui.tabla(["Esquema", "Proteínas bloqueadas", "Rutas", "Caminos indep."], filas, numericas=(2, 3))
 
   ui.explicacion("tratamiento")
 

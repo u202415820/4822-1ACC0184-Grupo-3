@@ -16,7 +16,7 @@ def mostrar(red, umbral):
   proteinas = d.proteinas_elegibles(grafo)
   desc = d.descripciones()
   ui.intro("explorar")
-  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  centro, lateral = ui.columnas(779)
   izq = der = lateral
 
   # ---------------------------------------------------------------- Controles

@@ -14,7 +14,7 @@ PALETA_FF = ["#2a78d6", "#1baf7a", "#8e44ad", "#d4a017", "#c0392b", "#16a2b8", "
 def mostrar(red, umbral):
   grafo = red["grafo"]
   ui.intro("rutas")
-  centro, lateral = st.columns([3.4, 1.15], gap="small")
+  centro, lateral = ui.columnas(746)
   izq = der = lateral
 
   # ---------------------------------------------------------------- Controles
@@ -88,19 +88,6 @@ def mostrar(red, umbral):
                     (ui.NARANJA, "Ruta UCS", "linea"), (ui.NARANJA, "Alternativa si se bloquea", "guion"),
                     (ui.AZUL, "Intermedias (tamaño = n.º de rutas)", "punto")])
 
-    if vista_ff and r["ruta"]:
-      with st.container(border=True):
-        caminos = d.caminos_ff(umbral, s, t, bloquear)
-        ui.cabecera(f"Caminos independientes (Ford-Fulkerson) · {len(caminos)}")
-        ui.tabla(["#", "Camino", "Interacciones"],
-                 [[k + 1, " – ".join(c), len(c) - 1] for k, c in enumerate(sorted(caminos, key=len))],
-                 numericas=(0, 2))
-    with st.container(border=True):
-      ui.cabecera(f"Rutas encontradas (backtracking) · las {len(r['mejores'])} más confiables de {r['n_rutas']}")
-      ui.tabla(["#", "Ruta", "Interacciones", "Confianza"],
-               [[i + 1, " – ".join(ruta), len(ruta) - 1, ui.coma(c)] for i, (ruta, c) in enumerate(r["mejores"])],
-               numericas=(0, 2, 3))
-
   # ---------------------------------------------------------------- Resultados
   with der:
     with st.container(border=True):
@@ -138,6 +125,20 @@ def mostrar(red, umbral):
         ui.html(f"<b style='font-size:13px'>La misma conexión en el esqueleto (MST)</b>"
                 f"<div class='nota'>{texto} · <b>{len(r['ruta_mst']) - 1} pasos</b>. "
                 "El árbol conserva un solo camino: sirve para ver la red, no para buscar rutas.</div>")
+
+  # ---------------------------------------------------------------- Tablas
+  if vista_ff and r["ruta"]:
+    with st.container(border=True):
+      caminos = d.caminos_ff(umbral, s, t, bloquear)
+      ui.cabecera(f"Caminos independientes (Ford-Fulkerson) · {len(caminos)}")
+      ui.tabla(["#", "Camino", "Interacciones"],
+               [[k + 1, " – ".join(c), len(c) - 1] for k, c in enumerate(sorted(caminos, key=len))],
+               numericas=(0, 2))
+  with st.container(border=True):
+    ui.cabecera(f"Rutas encontradas (backtracking) · las {len(r['mejores'])} más confiables de {r['n_rutas']}")
+    ui.tabla(["#", "Ruta", "Interacciones", "Confianza"],
+             [[i + 1, " – ".join(ruta), len(ruta) - 1, ui.coma(c)] for i, (ruta, c) in enumerate(r["mejores"])],
+             numericas=(0, 2, 3))
 
   ui.explicacion("rutas")
 
