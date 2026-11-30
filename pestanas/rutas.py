@@ -14,7 +14,6 @@ PALETA_FF = ["#2a78d6", "#1baf7a", "#8e44ad", "#d4a017", "#c0392b", "#16a2b8", "
 def mostrar(red, umbral):
   grafo = red["grafo"]
   ui.intro("rutas")
-  ui.explicacion("rutas")
   centro, lateral = st.columns([3.4, 1.15], gap="small")
   izq = der = lateral
 
@@ -40,6 +39,7 @@ def mostrar(red, umbral):
 
   if s not in grafo or t not in grafo:
     st.warning("Con este umbral, el origen o el destino no está en la red.")
+    ui.explicacion("rutas")
     return
 
   with st.spinner("Buscando rutas..."):
@@ -138,6 +138,8 @@ def mostrar(red, umbral):
         ui.html(f"<b style='font-size:13px'>La misma conexión en el esqueleto (MST)</b>"
                 f"<div class='nota'>{texto} · <b>{len(r['ruta_mst']) - 1} pasos</b>. "
                 "El árbol conserva un solo camino: sirve para ver la red, no para buscar rutas.</div>")
+
+  ui.explicacion("rutas")
 
   with st.expander("Algoritmo y costo", expanded=True):
     ui.tabla(["Algoritmo", "Complejidad", "Llamadas", "Tiempo"], [

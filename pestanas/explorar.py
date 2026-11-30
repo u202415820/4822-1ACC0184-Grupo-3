@@ -16,7 +16,6 @@ def mostrar(red, umbral):
   proteinas = d.proteinas_elegibles(grafo)
   desc = d.descripciones()
   ui.intro("explorar")
-  ui.explicacion("explorar")
   centro, lateral = st.columns([3.4, 1.15], gap="small")
   izq = der = lateral
 
@@ -100,6 +99,8 @@ def mostrar(red, umbral):
       vecinas = sorted(grafo[p], key=lambda v: -a.peso[(p, v)])[:6]
       ui.html("<div style='height:8px'></div>")
       ui.tabla(["Vecinas más confiables", "Puntaje"], [[v, a.peso[(p, v)]] for v in vecinas], numericas=(1,))
+
+  ui.explicacion("explorar")
 
   with st.expander("Algoritmo y costo", expanded=True):
     ui.tabla(["Algoritmo", "Complejidad", "Tiempo"], [

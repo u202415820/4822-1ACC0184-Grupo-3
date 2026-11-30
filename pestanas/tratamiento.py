@@ -12,7 +12,6 @@ def mostrar(red, umbral):
   grafo = red["grafo"]
   proteinas = d.proteinas_elegibles(grafo)
   ui.intro("tratamiento")
-  ui.explicacion("tratamiento")
   centro, lateral = st.columns([3.4, 1.15], gap="small")
   izq = der = lateral
 
@@ -116,6 +115,8 @@ def mostrar(red, umbral):
       st.divider()
       ui.html("<div class='nota'>Es una hipótesis computacional sobre la red, no una predicción clínica. "
               "El origen y el destino nunca se bloquean.</div>")
+
+  ui.explicacion("tratamiento")
 
   with st.expander("Algoritmo y costo", expanded=True):
     ui.tabla(["Paso", "Complejidad", "Tiempo (después)"], [

@@ -33,10 +33,6 @@ col_cifras.markdown(
   f"<span title='Interacciones del árbol de expansión mínima (Kruskal)'><b>{ui.miles(len(red['arbol']))}</b> interacciones en el MST</span>"
   f"</div>", unsafe_allow_html=True)
 
-ui.html(f"<div class='nota' style='margin:4px 0 2px'>{t.LINEA_GLOSARIO}</div>")
-with st.expander("Cómo leer esta red: qué es cada círculo, línea y número"):
-  st.markdown(t.COMO_LEER)
-
 # ---------------------------------------------------------------- Pestañas
 tab_explorar, tab_rutas, tab_tratamiento, tab_componentes = st.tabs(["Explorar", "Rutas", "Tratamiento", "Componentes"])
 with tab_explorar:
@@ -47,5 +43,10 @@ with tab_tratamiento:
   tratamiento.mostrar(red, umbral)
 with tab_componentes:
   componentes.mostrar(red, umbral)
+
+# ---------------------------------------------------------------- Guía de lectura
+ui.html(f"<div class='nota' style='margin:14px 0 2px'>{t.LINEA_GLOSARIO}</div>")
+with st.expander("Cómo leer esta red: qué es cada círculo, línea y número"):
+  st.markdown(t.COMO_LEER)
 
 ui.html(f"<div class='aviso'>{f.AVISO}</div>")

@@ -34,7 +34,6 @@ def mostrar(red, umbral):
   principal = comps[0]
   chicas = comps[1:]
   ui.intro("componentes")
-  ui.explicacion("componentes")
   centro, lateral = st.columns([3.4, 1.15], gap="small")
   izq = der = lateral
 
@@ -107,6 +106,8 @@ def mostrar(red, umbral):
                  numericas=(1,))
         ui.html(f"<div class='nota'>No tienen ninguna interacción con puntaje ≥ {umbral} con la componente principal: "
                 "con un umbral más bajo podrían unirse a ella.</div>")
+
+  ui.explicacion("componentes")
 
   with st.expander("Algoritmo y costo", expanded=True):
     ui.tabla(["Algoritmo", "Cómo encuentra las componentes", "Complejidad", "Tiempo"], [
