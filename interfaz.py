@@ -50,7 +50,7 @@ table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nu
 [data-testid="stMarkdownContainer"]:has(> table.t),
 [data-testid="stMarkdownContainer"]:has(> .leyenda) { margin-bottom: 0 !important; }
 .aviso { background: #fff7e0; border: 1px solid #e8cf8a; border-radius: 4px; padding: 9px 12px;
-         font-size: 12.5px; color: #6b4e00; margin-top: 10px; }
+         font-size: 12.5px; color: #6b4e00; margin: 14px 0 56px; }
 </style>
 """
 

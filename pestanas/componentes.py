@@ -100,7 +100,7 @@ def mostrar(red, umbral):
           ui.html("<div class='nota'><b>Genes vecinos en el genoma</b> (números Rv consecutivos): probablemente "
                   "forman un operón, es decir, se transcriben juntos. Por eso STRING los asocia, sobre todo por "
                   "vecindad genómica.</div>")
-        ui.tabla(["Proteína", "Función (STRING)"], [[v, ui.funcion_corta(desc.get(v, ""))] for v in sorted(c)])
+        ui.tabla(["Proteína", "Función (STRING)"], [[v, ui.funcion_corta(desc.get(v, ""), 300)] for v in sorted(c)])
         internas = sorted({(min(u, v), max(u, v)) for u in c for v in grafo[u]}, key=lambda e: -red["peso"][e])
         ui.tabla(["Interacción", "Puntaje"], [[f"{u} – {v}", red["peso"][(u, v)]] for u, v in internas[:8]],
                  numericas=(1,))
