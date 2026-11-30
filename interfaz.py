@@ -276,6 +276,7 @@ function buscar(texto) {
   indicador.style.display = "flex";
   setTimeout(function () {                         // deja que se vea el aviso antes de mover el grafo
     network.selectNodes([id]);                     // resalta la proteína y todas sus interacciones
+    alFrente([]);
     network.focus(id, {scale: 1.4, animation: {duration: 700}});
     fijo = id; mostrar(htmlNodo(id), true);
     setTimeout(function () { indicador.style.display = "none"; }, 750);
@@ -284,14 +285,37 @@ function buscar(texto) {
 var TODAS = {};                                    // proteínas con la lista completa desplegada
 function verTodas(id, si) { TODAS[id] = si; fijo = id; mostrar(htmlNodo(id), true); }
 function ir(id) {
-  if (network.body.nodes[id]) { network.selectNodes([id]); network.focus(id, {scale: 1.4, animation: true}); }
+  if (network.body.nodes[id]) { network.selectNodes([id]); alFrente([]); network.focus(id, {scale: 1.4, animation: true}); }
   fijo = id; mostrar(htmlNodo(id), true);
 }
+// vis-network dibuja las líneas en el orden de esta lista: las resaltadas se mueven al final para que
+// queden por encima de las demás (primero las del mouse, encima de todo las seleccionadas)
+function alFrente(extra) {
+  var idx = network.body.edgeIndices; if (!idx) return;
+  var sel = network.getSelectedEdges(), marca = {};
+  (extra || []).forEach(function (e) { marca[e] = 1; }); sel.forEach(function (e) { marca[e] = 2; });
+  var resto = idx.filter(function (e) { return !marca[e]; });
+  var arriba = idx.filter(function (e) { return marca[e] === 1; });
+  var encima = idx.filter(function (e) { return marca[e] === 2; });
+  idx.length = 0; Array.prototype.push.apply(idx, resto.concat(arriba, encima));
+  network.redraw();
+}
+// Al sacar el mouse del grafo vis-network deja marcada la última línea o proteína: se limpia aquí
+function limpiarHover() {
+  var b = network.body;
+  for (var k in b.edges) b.edges[k].hover = false;
+  for (var k in b.nodes) b.nodes[k].hover = false;
+  if (network.selectionHandler) network.selectionHandler.hoverObj = {nodes: {}, edges: {}};
+  if (!fijo) mostrar(AYUDA, false);
+  alFrente([]);
+}
 mostrar(AYUDA, false);
-network.on("hoverNode", function (p) { if (!fijo) mostrar(htmlNodo(p.node), false); });
-network.on("hoverEdge", function (p) { if (!fijo) mostrar(htmlArista(p.edge), false); });
-network.on("blurNode", function () { if (!fijo) mostrar(AYUDA, false); });
-network.on("blurEdge", function () { if (!fijo) mostrar(AYUDA, false); });
+network.on("hoverNode", function (p) { alFrente(network.getConnectedEdges(p.node)); if (!fijo) mostrar(htmlNodo(p.node), false); });
+network.on("hoverEdge", function (p) { alFrente([p.edge]); if (!fijo) mostrar(htmlArista(p.edge), false); });
+network.on("blurNode", function () { alFrente([]); if (!fijo) mostrar(AYUDA, false); });
+network.on("blurEdge", function () { alFrente([]); if (!fijo) mostrar(AYUDA, false); });
+network.on("select", function () { alFrente([]); });
+document.getElementById("mynetwork").addEventListener("mouseleave", limpiarHover);
 var caja = document.getElementById("buscar");
 var NOMBRES = Array.from(document.querySelectorAll("#lista-nodos option")).map(function (o) { return o.value; });
 document.getElementById("ir").addEventListener("click", function () { buscar(caja.value); });   // siempre busca
@@ -358,7 +382,6 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
     destacada = u in etiquetas
     net.add_node(u, label=u, title=None if panel and u in a.grafo else texto_nodo(u), color=colores.get(u, GRIS),
                  size=tamanos.get(u, 16 if destacada else 6),
-                 # las destacadas se leen siempre; el resto aparece al hacer zoom (drawThreshold)
                  font={"face": "Arial", "size": 20 if destacada else 8,
                        "color": "#1f2933" if destacada else "#52606d"})
   for u, v in aristas:
@@ -388,7 +411,6 @@ def dibujar(nodos, aristas, colores, etiquetas, tamanos=None, estilos=None, alto
                             '<span id="buscando-texto">Buscando…</span></div>'
                             '<div class="aviso" id="aviso-busqueda"></div></div>'
                             '<div id="panel"></div></div>', 1)
-    # Capa "Dibujando la red…" hasta que el grafo deja de moverse (se quita en congelar())
     pagina = pagina.replace('<div id="mynetwork" class="card-body"></div>',
                             '<div id="mynetwork" class="card-body"></div><div id="cargando">' + GIRANDO +
                             'Dibujando la red…<span>Acomodando las proteínas, puede tardar unos segundos</span></div>', 1)
